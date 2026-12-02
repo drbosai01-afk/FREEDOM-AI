@@ -1,22 +1,29 @@
 {
-  "name": "FREEDOM Cloud",
-  "image": "mcr.microsoft.com/devcontainers/python:3.12",
-  "forwardPorts": [
-    8765
-  ],
-  "portsAttributes": {
-    "8765": {
-      "label": "FREEDOM",
-      "onAutoForward": "openBrowser",
-      "visibility": "private"
+  "name": "OpenJarvis Chat",
+  "image": "mcr.microsoft.com/devcontainers/python:1-3.12-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "24"
     }
   },
-  "postStartCommand": "bash -lc 'cd /workspaces/FREEDOM-AI && nohup python3 freedom_cloud/server.py >/tmp/freedom-cloud.log 2>&1 </dev/null &'",
-  "customizations": {
-    "vscode": {
-      "settings": {
-        "terminal.integrated.defaultProfile.linux": "bash"
-      }
+  "forwardPorts": [
+    5173
+  ],
+  "portsAttributes": {
+    "5173": {
+      "label": "OpenJarvis Chat",
+      "onAutoForward": "openBrowser",
+      "visibility": "private"
+    },
+    "8000": {
+      "onAutoForward": "ignore"
+    },
+    "11434": {
+      "onAutoForward": "ignore"
     }
-  }
+  },
+  "otherPortsAttributes": {
+    "onAutoForward": "ignore"
+  },
+  "postStartCommand": "nohup bash .devcontainer/openjarvis.sh </dev/null >/tmp/openjarvis-start.log 2>&1 &"
 }
