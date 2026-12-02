@@ -18,8 +18,41 @@ if ! git -C "$source_dir" cat-file -e "$revision^{commit}" 2>/dev/null; then
 fi
 git -C "$source_dir" checkout --detach "$revision"
 
-sudo apt-get update -qq
-sudo apt-get install -y zstd build-essential pkg-config libssl-dev libsqlite3-dev protobuf-compiler clang cmake
+# Use the container distribution's signed archives for these two APT calls.
+. /etc/os-release
+case "$ID" in
+  debian)
+    mirror=https://deb.debian.org/debian
+    security=https://deb.debian.org/debian-security
+    keyring=/usr/share/keyrings/debian-archive-keyring.gpg
+    components=main
+    ;;
+  ubuntu)
+    mirror=https://archive.ubuntu.com/ubuntu
+    security=https://security.ubuntu.com/ubuntu
+    if [[ $(dpkg --print-architecture) != amd64 ]]; then
+      mirror=https://ports.ubuntu.com/ubuntu-ports
+      security=$mirror
+    fi
+    keyring=/usr/share/keyrings/ubuntu-archive-keyring.gpg
+    components="main universe"
+    ;;
+  *) echo "Unsupported Codespace distribution: $ID" >&2; exit 1 ;;
+esac
+test -r "$keyring"
+sources=$(mktemp --suffix=.list)
+trap 'rm -f "$sources"' EXIT
+cat > "$sources" <<EOF
+deb [signed-by=$keyring] $mirror $VERSION_CODENAME $components
+deb [signed-by=$keyring] $mirror $VERSION_CODENAME-updates $components
+deb [signed-by=$keyring] $security $VERSION_CODENAME-security $components
+EOF
+chmod 644 "$sources"
+apt_sources=(-o "Dir::Etc::sourcelist=$sources" -o "Dir::Etc::sourceparts=-")
+sudo apt-get "${apt_sources[@]}" --no-list-cleanup -o APT::Update::Error-Mode=any update -qq
+sudo apt-get "${apt_sources[@]}" install -y zstd build-essential pkg-config libssl-dev libsqlite3-dev protobuf-compiler clang cmake
+rm -f "$sources"
+trap - EXIT
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 export OPENJARVIS_MODEL=qwen3:0.6b
 export OPENJARVIS_VITE_PROXY_TARGET=http://127.0.0.1:8000
